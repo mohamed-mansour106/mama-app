@@ -9,10 +9,10 @@ const SECTIONS = {
   children: { icon: "👶", title: "الأولاد", fields: [["name", "اسم الطفل"], ["birth", "تاريخ الميلاد", "date"], ["blood", "فصيلة الدم"], ["allergy", "حساسية"], ["notes", "ملاحظات (تطعيمات، مدرسة...)", "textarea"]],
     line: (d) => `<b>${esc(d.name)}</b><small>${d.birth ? "السن: " + age(d.birth) : ""} ${d.blood ? "· " + esc(d.blood) : ""} ${d.allergy ? "· حساسية: " + esc(d.allergy) : ""}</small>${d.notes ? `<small>${esc(d.notes)}</small>` : ""}` },
   appointments: { icon: "📅", title: "المواعيد", fields: [["title", "الموعد"], ["when", "التاريخ والوقت", "datetime-local"], ["who", "لمين (أنا، الزوج، اسم طفل)"], ["place", "المكان"]],
-    line: (d) => `<b>${esc(d.title)}</b><small>${fmt(d.when)} ${d.who ? "· " + esc(d.who) : ""} ${d.place ? "· " + esc(d.place) : ""}</small>`, sort: "when" },
+    line: (d) => `<b>${esc(d.title)}</b><small>${fmt(d.when)} ${d.who ? "· " + esc(d.who) : ""} ${d.place ? "· " + esc(d.place) : ""}</small>`, sort: "when", extra: (d) => `<button class="alt" data-act="cal" data-id="${d.id}">📆</button>` },
   medicines: { icon: "💊", title: "الأدوية", fields: [["name", "اسم الدواء"], ["dose", "الجرعة"], ["times", "المواعيد (مثال: 08:00, 20:00)"], ["who", "لمين"]],
     line: (d) => `<b>${esc(d.name)}</b><small>${esc(d.dose || "")} ${d.times ? "· " + esc(d.times) : ""} ${d.who ? "· " + esc(d.who) : ""}</small><small>${(d.taken || []).includes(today()) ? "✅ اتاخد النهاردة" : "لسه النهاردة"}</small>`,
-    extra: (d) => `<button class="ok" data-act="take" data-id="${d.id}">اتاخد</button>` },
+    extra: (d) => `<button class="ok" data-act="take" data-id="${d.id}">اتاخد</button><button class="alt" data-act="cal" data-id="${d.id}">📆</button>` },
   tasks: { icon: "✅", title: "المهام", fields: [["title", "المهمة"], ["due", "آخر ميعاد", "date"], ["who", "مين مسؤول"]],
     line: (d) => `<b>${esc(d.title)}</b><small>${d.due ? "لحد " + esc(d.due) : ""} ${d.who ? "· " + esc(d.who) : ""}</small>`, toggle: true },
   trips: { icon: "🧳", title: "الرحلات", fields: [["title", "الرحلة"], ["date", "التاريخ", "date"], ["budget", "الميزانية", "number"], ["packing", "قايمة الشنط", "textarea"]],
@@ -78,7 +78,7 @@ function startApp() {
   $("authView").classList.add("hidden"); $("appView").classList.remove("hidden");
   $("hi").textContent = "أهلاً " + (profile.name || user.name || "يا أمّ");
   unsub.forEach((f) => f && f()); unsub = [];
-  Object.keys(SECTIONS).forEach((k) => unsub.push(B.subscribe(user.uid, k, (rows) => { data[k] = rows; if (tab === "today" || tab === k || (tab === "journey" && k === "children")) render(); })));
+  Object.keys(SECTIONS).forEach((k) => unsub.push(B.subscribe(user.uid, k, (rows) => { data[k] = rows; if (k === "appointments" || k === "medicines") syncQueue(); if (tab === "today" || tab === k || (tab === "journey" && k === "children")) render(); })));
   loadPapers().then(() => { if (tab === "today" || tab === "papers") render(); });
   renderNav(); render(); startReminders();
 }
@@ -102,7 +102,7 @@ function render() {
   const keep = {}; v.querySelectorAll("[data-f]").forEach((i) => (keep[i.dataset.f] = i.value));
   v.innerHTML = `<div class="card"><h2>${S.icon} ${S.title}</h2>
     ${S.fields.map(([k, l, t]) => `<label>${l}</label>${t === "textarea" ? `<textarea data-f="${k}" rows="2"></textarea>` : `<input data-f="${k}" type="${t || "text"}">`}`).join("")}
-    <button class="full" id="addBtn">➕ إضافة</button></div>
+    ${tab === "appointments" || tab === "medicines" ? `<div class="warn">⏰ التنبيه ممكن يتأخر. اكتبي الميعاد قبل الحقيقي بنص ساعة، أو اضغطي 📆 لإضافته لتقويم الموبايل.</div>` : ""}<button class="full" id="addBtn">➕ إضافة</button></div>
     <div class="card">${rows.length ? rows.map((d) => `<div class="row ${d.done ? "done" : ""} ${isNew(tab, d.id) ? "pop" : ""}"><div class="t">${S.line(d)}</div><div class="acts">${S.toggle ? `<button class="ok" data-act="toggle" data-id="${d.id}">${d.done ? "↩" : "✔"}</button>` : ""}${S.extra ? S.extra(d) : ""}<button class="del" data-act="del" data-id="${d.id}">حذف</button></div></div>`).join("") : emptyBox(tab)}</div>`;
   markSeen(tab, rows);
   v.querySelectorAll("[data-f]").forEach((i) => keep[i.dataset.f] && (i.value = keep[i.dataset.f]));
@@ -120,6 +120,7 @@ $("view").onclick = async (e) => {
   const row = (data[tab] || []).find((d) => d.id === id);
   if (act === "del" && confirm("تمسحي؟")) { await B.remove(user.uid, tab, id); toast("اتمسحت 🗑️"); }
   if (act === "toggle") { await B.update(user.uid, tab, id, { done: !row.done }); if (!row.done) { b.classList.add("bounce"); toast(praise()); } }
+  if (act === "cal") return addToCalendar(tab === "medicines" ? "m" : "a", row);
   if (act === "take") { const t = new Set(row.taken || []); t.add(today()); await B.update(user.uid, tab, id, { taken: [...t] }); toast("اتاخد 💊 ألف سلامة!"); }
   if (act === "pdel" && confirm("تمسحي الورقة دي من الموبايل؟")) { await tx("readwrite", (s) => s.delete(id)); await loadPapers(); render(); }
   if (act === "popen") { const p = papers.find((x) => x.id === id); if (p?.file) { const u = URL.createObjectURL(p.file); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); } }
@@ -220,9 +221,9 @@ function renderMe(v) {
    <p>بتنزّل ملف فيه كل بياناتك والورق اللي على الموبايل ده. احتفظي بيه في مكان أمان.</p>
    <button class="full" id="bk">تنزيل نسخة احتياطية</button>
    <label>استرجاع ورق من نسخة احتياطية</label><input type="file" id="rs" accept="application/json"><div class="err" id="meErr"></div></div>
-   <div class="card"><h2>🔔 تنبيهات</h2><p>تنبيه الأدوية بيشتغل والتطبيق مفتوح بس.</p><button class="full alt" id="nt">تفعيل التنبيهات</button></div>`;
+   <div class="card"><h2>🔔 تنبيهات</h2><p>فعّلي التنبيهات عشان توصلك رسالة وقت الدواء أو الموعد حتى لو التطبيق مقفول.</p><div class="warn">⚠️ التنبيه ممكن يتأخر شوية (أحياناً 5 لـ 20 دقيقة أو أكتر). اضبطي ميعاد التنبيه قبل الميعاد الحقيقي بنص ساعة، ولو الموضوع مهم ضيفيه كمان على تقويم الموبايل.</div><button class="full alt" id="nt">تفعيل التنبيهات</button><div class="err" id="ntMsg">${pushOn() ? "التنبيهات شغالة على الموبايل ده ✔" : ""}</div></div>`;
   $("pSave").onclick = async () => { profile = { name: $("pName").value.trim(), husband: $("pHus").value.trim() }; await B.setProfile(user.uid, profile); $("hi").textContent = "أهلاً " + (profile.name || ""); $("meErr").textContent = "اتحفظ ✔"; };
-  $("nt").onclick = () => "Notification" in window && Notification.requestPermission();
+  $("nt").onclick = enablePush;
   $("bk").onclick = async () => {
     const out = { app: "um-backup", version: 1, date: new Date().toISOString(), profile, collections: {}, papers: [] };
     for (const k of Object.keys(SECTIONS)) out.collections[k] = await B.readAll(user.uid, k);
@@ -240,6 +241,52 @@ function renderMe(v) {
 
 /* ---------- reminders (only while the app is open) ---------- */
 let remTimer;
+
+/* ---------- web push + calendar ---------- */
+const VAPID_PUBLIC = "BJXzY6cZK_5EDFlq90jfqca4bpdrbWcAemsxLpcaCtxOw-2LdtpxQ4Au7dsf_WV141ge88gVxr67zzD5wvEjODY";
+const pushOn = () => !!localStorage.getItem("um-push-" + (user && user.uid));
+const b64u = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
+async function enablePush() {
+  const msg = $("ntMsg");
+  try {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) throw new Error("no");
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { msg.textContent = "لازم تسمحي بالتنبيهات من إعدادات المتصفح."; return; }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUBLIC) });
+    localStorage.setItem("um-push-" + user.uid, JSON.stringify(sub.toJSON()));
+    msg.textContent = "التنبيهات شغالة على الموبايل ده ✔"; toast("اتفعّلت 🔔");
+    syncQueue();
+  } catch (e) { msg.textContent = "المتصفح ده مش بيدعم التنبيهات وهو مقفول. جرّبي Chrome على أندرويد بعد تثبيت التطبيق."; }
+}
+let qBusy = false;
+async function syncQueue() {
+  if (qBusy || !user || !pushOn()) return; qBusy = true;
+  try {
+    const sub = JSON.parse(localStorage.getItem("um-push-" + user.uid)), tz = new Date().getTimezoneOffset();
+    const want = {};
+    (data.appointments || []).forEach((x) => { const t = x.when && new Date(x.when).getTime(); if (t && t > Date.now() - 36e5) want["a_" + x.id] = { owner: user.uid, kind: "a", title: "📅 " + (x.title || "موعد"), body: [x.who, x.place].filter(Boolean).join(" · ") || "ميعاد دلوقتي", fireAt: t, tz, sub, sent: false }; });
+    (data.medicines || []).forEach((x) => { const ts = (x.times || "").split(/[,،\s]+/).filter((s) => /^\d{1,2}:\d{2}$/.test(s)).map((s) => s.padStart(5, "0")); if (ts.length) want["m_" + x.id] = { owner: user.uid, kind: "m", title: "💊 ميعاد دواء", body: `${x.name || ""} ${x.dose || ""}`.trim(), times: ts.join(","), tz, sub, lastSent: "" }; });
+    const have = {}; (await B.qList(user.uid)).forEach((d) => (have[d.id] = d));
+    for (const id of Object.keys(have)) if (!want[id]) await B.qDel(id);
+    for (const [id, w] of Object.entries(want)) {
+      const h = have[id];
+      if (!h || h.title !== w.title || h.body !== w.body || h.fireAt !== w.fireAt || h.times !== w.times || h.tz !== w.tz || (h.sub && h.sub.endpoint) !== sub.endpoint) await B.qSet(id, w);
+    }
+  } catch (e) { /* retry on next change */ } finally { qBusy = false; }
+}
+const icsEsc = (s) => String(s || "").replace(/[\\;,]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+const icsDate = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+function addToCalendar(kind, row) {
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//mama-app//AR"];
+  const ev = (uid, title, start, rrule) => { L.push("BEGIN:VEVENT", "UID:" + uid + "@mama-app", "DTSTAMP:" + icsDate(new Date()), "DTSTART:" + icsDate(start), "DTEND:" + icsDate(new Date(start.getTime() + 15 * 6e4)), "SUMMARY:" + icsEsc(title)); if (rrule) L.push("RRULE:" + rrule); L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(title), "TRIGGER:-PT0M", "END:VALARM", "END:VEVENT"); };
+  if (kind === "a") { if (!row.when) return toast("حددي التاريخ الأول"); ev(row.id, row.title, new Date(row.when)); }
+  else { const ts = (row.times || "").split(/[,،\s]+/).filter((s) => /^\d{1,2}:\d{2}$/.test(s)); if (!ts.length) return toast("اكتبي مواعيد الدواء الأول (مثال 08:00, 20:00)"); ts.forEach((s, i) => { const [h, m] = s.split(":").map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d < new Date()) d.setDate(d.getDate() + 1); ev(row.id + "-" + i, "💊 " + row.name + " " + (row.dose || ""), d, "FREQ=DAILY"); }); }
+  L.push("END:VCALENDAR");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([L.join("\r\n")], { type: "text/calendar" })); a.download = "reminder.ics"; a.click(); toast("افتحي الملف وضيفيه للتقويم 📆");
+}
+
 function startReminders() {
   clearInterval(remTimer);
   remTimer = setInterval(() => {
