@@ -1,6 +1,6 @@
 import { firebaseConfig } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
-import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, setDoc, getDoc, getDocs, onSnapshot, query, orderBy }
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, setDoc, getDoc, getDocs, onSnapshot, query, orderBy, where }
   from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   sendPasswordResetEmail, sendEmailVerification, signOut, GoogleAuthProvider, signInWithPopup, updateProfile }
@@ -30,3 +30,8 @@ export const remove = (uid, name, id) => deleteDoc(doc(db, "users", uid, name, i
 export const getProfile = async (uid) => { const s = await getDoc(doc(db, "users", uid, "meta", "profile")); return s.exists() ? s.data() : {}; };
 export const setProfile = (uid, d) => setDoc(doc(db, "users", uid, "meta", "profile"), d, { merge: true });
 export const readAll = async (uid, name) => (await getDocs(col(uid, name))).docs.map((d) => ({ id: d.id, ...d.data() }));
+
+// Push reminder queue (read by the scheduler account only, plus the owner).
+export const qList = async (uid) => (await getDocs(query(collection(db, "pushQueue"), where("owner", "==", uid)))).docs.map((d) => ({ id: d.id, ...d.data() }));
+export const qSet = (id, data) => setDoc(doc(db, "pushQueue", id), data);
+export const qDel = (id) => deleteDoc(doc(db, "pushQueue", id));
