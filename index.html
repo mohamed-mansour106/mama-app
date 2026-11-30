@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ماما وطفلها</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ff4f87"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="loading"><span class="em">🍼</span><i></i><span>ثواني بنجهّز البيت...</span></div>
+<div id="toast"></div>
+<div id="setup" class="hidden"><main><div class="card"><h2>التطبيق لسه مش متوصل بقاعدة البيانات</h2><p>محتاج إعدادات Firebase في ملف firebase-config.js.</p></div></main></div>
+
+<div id="authView" class="hidden"><main>
+  <div class="card center"><h2>🌸 أمّ منظّمة</h2><p>بيتك وأولادك ومواعيدك في مكان واحد، وبياناتك ليكي إنتي بس.</p></div>
+  <div class="card">
+    <div id="nameWrap" class="hidden"><label>الاسم</label><input id="aName" autocomplete="name"></div>
+    <label>الإيميل</label><input id="aEmail" type="email" autocomplete="email" dir="ltr">
+    <label>كلمة السر (6 حروف أو أكتر)</label><input id="aPass" type="password" autocomplete="current-password" dir="ltr">
+    <div id="aErr" class="err"></div>
+    <button id="aGo" class="full">دخول</button>
+    <button id="aGoogle" class="full alt">الدخول بحساب جوجل</button>
+    <button id="aSwitch" class="full alt">معنديش حساب، سجّلي جديد</button>
+    <button id="aReset" class="full alt">نسيت كلمة السر</button>
+  </div></main></div>
+
+<div id="appView" class="hidden">
+  <header><h1 id="hi">أمّ منظّمة</h1><div class="acts"><button id="dark">🌙</button><button id="out">خروج</button></div></header>
+  <main id="view"></main>
+  <nav id="nav"></nav>
+</div>
+<script type="module" src="app.js"></script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{}))</script>
+</body></html>
