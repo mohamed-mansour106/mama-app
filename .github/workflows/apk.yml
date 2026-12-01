@@ -1,0 +1,64 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode and commit icons (first run only)
+        run: |
+          if [ ! -f icon-512.png ]; then
+            for f in icon-512 icon-192 icon-maskable-512; do base64 -d android/icons-b64/$f.b64 > $f.png; done
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add icon-512.png icon-192.png icon-maskable-512.png
+            git commit -m "app icons for PWA/TWA"
+            git push
+            git checkout -q HEAD~0 2>/dev/null || true
+          fi
+      - name: Re-checkout after icon commit
+        run: git pull --rebase || true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Wait for icon on Pages
+        run: |
+          for i in $(seq 1 36); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://mohamed-mansour106.github.io/mama-app/icon-512.png?x=$i")
+            [ "$code" = "200" ] && break
+            sleep 5
+          done
+          curl -s -o /dev/null -w "icon status: %{http_code}\n" "https://mohamed-mansour106.github.io/mama-app/icon-512.png"
+      - name: Install Bubblewrap
+        run: npm install -g @bubblewrap/cli
+      - name: Configure Bubblewrap paths
+        run: mkdir -p ~/.bubblewrap && printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+      - name: Restore keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/mama.keystore
+      - name: Generate Android project
+        working-directory: android
+        run: bubblewrap update
+      - name: Build signed APK
+        working-directory: android
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bubblewrap build --skipPwaValidation
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mama-app
+          path: android/app-release-signed.apk
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Mama App APK ${{ github.run_number }}
+          files: android/app-release-signed.apk
