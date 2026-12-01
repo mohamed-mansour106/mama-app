@@ -308,3 +308,16 @@ else B.onAuth(async (u) => {
   try { profile = await B.getProfile(u.uid); } catch (e) { profile = {}; }
   startApp();
 });
+
+// 📲 install app button
+let dPrompt = null;
+const instBtns = ["aInstall", "hInstall"].map((i) => $(i)).filter(Boolean);
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const alreadyInst = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+if (!alreadyInst) instBtns.forEach((b) => b.classList.remove("hidden"));
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); dPrompt = e; });
+addEventListener("appinstalled", () => { instBtns.forEach((b) => b.classList.add("hidden")); toast("التطبيق اتثبت 🎉"); });
+instBtns.forEach((b) => (b.onclick = async () => {
+  if (dPrompt) { try { dPrompt.prompt(); await dPrompt.userChoice.catch(() => {}); } catch (e) {} dPrompt = null; return; }
+  toast(isIos ? "من زرار المشاركة في سفاري اختاري «إضافة إلى الشاشة الرئيسية» 📲" : "من قايمة المتصفح ⋮ اختاري «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية» 📲");
+}));
