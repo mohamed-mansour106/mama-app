@@ -16,7 +16,7 @@ self.addEventListener("fetch", (e) => {
 // Web Push: reminders sent by the scheduler job.
 self.addEventListener("push", (e) => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = {}; }
-  e.waitUntil(self.registration.showNotification(d.title || "ماما وطفلها", { body: d.body || "", icon: "icon-192.png", badge: "icon-192.png", tag: d.tag || undefined, data: { url: self.registration.scope + "index.html" } }));
+  e.waitUntil(self.registration.showNotification(d.title || "Mamty | مامتي", { body: d.body || "", icon: "icon-192.png", badge: "icon-192.png", tag: d.tag || undefined, data: { url: self.registration.scope + "index.html" } }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
