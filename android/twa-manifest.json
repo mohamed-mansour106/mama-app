@@ -21,5 +21,6 @@
   "shortcuts": [],
   "generatorApp": "mama-app-ci",
   "appVersion": "1.0.0",
-  "splashScreenFadeOutDuration": 300
+  "splashScreenFadeOutDuration": 300,
+  "minSdkVersion": 24
 }
