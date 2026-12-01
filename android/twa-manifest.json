@@ -10,12 +10,16 @@
   "startUrl": "/mama-app/index.html",
   "iconUrl": "https://mohamed-mansour106.github.io/mama-app/icon-512.png",
   "maskableIconUrl": "https://mohamed-mansour106.github.io/mama-app/icon-maskable-512.png",
-  "appVersionName": "1.0.0",
   "appVersionCode": 1,
-  "signingKey": { "path": "./mama.keystore", "alias": "mama" },
+  "signingKey": {
+    "path": "./mama.keystore",
+    "alias": "mama"
+  },
   "webManifestUrl": "https://mohamed-mansour106.github.io/mama-app/manifest.webmanifest",
   "fallbackType": "customtabs",
   "enableNotifications": true,
   "shortcuts": [],
-  "generatorApp": "mama-app-ci"
+  "generatorApp": "mama-app-ci",
+  "appVersion": "1.0.0",
+  "splashScreenFadeOutDuration": 300
 }
