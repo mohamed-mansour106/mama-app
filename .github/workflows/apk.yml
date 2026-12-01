@@ -44,7 +44,7 @@ jobs:
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/mama.keystore
       - name: Generate Android project
         working-directory: android
-        run: bubblewrap update
+        run: yes '' | timeout 300 bubblewrap update
       - name: Build signed APK
         working-directory: android
         env:
@@ -54,11 +54,11 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mama-app
+          name: mamty-apk
           path: android/app-release-signed.apk
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: Mama App APK ${{ github.run_number }}
+          name: Mamty APK ${{ github.run_number }}
           files: android/app-release-signed.apk
