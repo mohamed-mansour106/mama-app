@@ -38,8 +38,25 @@ jobs:
           curl -s -o /dev/null -w "icon status: %{http_code}\n" "https://mohamed-mansour106.github.io/mama-app/icon-512.png"
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
-      - name: Configure Bubblewrap paths
-        run: mkdir -p ~/.bubblewrap && printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+      - name: Set up Android SDK for Bubblewrap
+        run: |
+          set -e
+          SDK=$HOME/mama-sdk
+          mkdir -p "$SDK"
+          # Reuse runner SDK pieces bubblewrap doesn't manage
+          for d in platform-tools licenses; do
+            [ -d "$ANDROID_HOME/$d" ] && ln -sfn "$ANDROID_HOME/$d" "$SDK/$d"
+          done
+          # Bubblewrap validates a legacy layout: sdkmanager at tools/bin/sdkmanager
+          curl -sSL -o /tmp/ct.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          mkdir -p /tmp/ct && unzip -q -o /tmp/ct.zip -d /tmp/ct
+          mkdir -p "$SDK/tools" && cp -r /tmp/ct/cmdline-tools/* "$SDK/tools/"
+          # Exact versions bubblewrap 1.28 wants (build-tools 36.1.0, android-36 platform)
+          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" "build-tools;36.1.0" "platforms;android-36" > /dev/null 2>&1 || true
+          ls "$SDK/build-tools" "$SDK/platforms"
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$SDK" > ~/.bubblewrap/config.json
+          cat ~/.bubblewrap/config.json
       - name: Restore keystore
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/mama.keystore
       - name: Generate Android project
