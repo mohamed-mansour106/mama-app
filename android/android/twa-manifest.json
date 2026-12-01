@@ -1,0 +1,21 @@
+{
+  "packageId": "io.github.mohamedmansour106.mama",
+  "host": "mohamed-mansour106.github.io",
+  "name": "ماما وطفلها",
+  "launcherName": "ماما وطفلها",
+  "display": "standalone",
+  "themeColor": "#ff4f87",
+  "navigationColor": "#ffffff",
+  "backgroundColor": "#fff4f7",
+  "startUrl": "/mama-app/index.html",
+  "iconUrl": "https://mohamed-mansour106.github.io/mama-app/icon-512.png",
+  "maskableIconUrl": "https://mohamed-mansour106.github.io/mama-app/icon-maskable-512.png",
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "signingKey": { "path": "./mama.keystore", "alias": "mama" },
+  "webManifestUrl": "https://mohamed-mansour106.github.io/mama-app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "enableNotifications": true,
+  "shortcuts": [],
+  "generatorApp": "mama-app-ci"
+}
