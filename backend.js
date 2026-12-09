@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/fireba
 import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, setDoc, getDoc, getDocs, onSnapshot, query, orderBy, where }
   from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  sendPasswordResetEmail, sendEmailVerification, signOut, GoogleAuthProvider, signInWithPopup, updateProfile }
+  sendPasswordResetEmail, sendEmailVerification, signOut, GoogleAuthProvider, signInWithPopup, updateProfile, deleteUser }
   from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
 
 export const configured = !String(firebaseConfig.apiKey).startsWith("REPLACE");
@@ -20,6 +20,7 @@ export const signIn = (e, p) => signInWithEmailAndPassword(auth, e, p);
 export const google = () => signInWithPopup(auth, new GoogleAuthProvider());
 export const reset = (e) => sendPasswordResetEmail(auth, e);
 export const logout = () => signOut(auth);
+export const deleteAccount = () => deleteUser(auth.currentUser);
 
 const col = (uid, name) => collection(db, "users", uid, name);
 export const subscribe = (uid, name, cb) =>
@@ -29,6 +30,7 @@ export const update = (uid, name, id, data) => updateDoc(doc(db, "users", uid, n
 export const remove = (uid, name, id) => deleteDoc(doc(db, "users", uid, name, id));
 export const getProfile = async (uid) => { const s = await getDoc(doc(db, "users", uid, "meta", "profile")); return s.exists() ? s.data() : {}; };
 export const setProfile = (uid, d) => setDoc(doc(db, "users", uid, "meta", "profile"), d, { merge: true });
+export const delProfile = (uid) => deleteDoc(doc(db, "users", uid, "meta", "profile"));
 export const readAll = async (uid, name) => (await getDocs(col(uid, name))).docs.map((d) => ({ id: d.id, ...d.data() }));
 
 // Push reminder queue (read by the scheduler account only, plus the owner).
