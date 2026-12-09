@@ -13,6 +13,7 @@ label{font-size:13px;opacity:.8;display:block;margin-bottom:2px}
 button{background:#ff4f87;color:#fff;border:none;cursor:pointer;width:auto;margin:0}
 button.full{width:100%;margin-bottom:8px}button.alt{background:#fff;color:#ff4f87;border:2px solid #ff4f87}
 button.del{background:#d32f2f;padding:6px 10px;font-size:13px}button.ok{background:#2e7d32;padding:6px 10px;font-size:13px}
+button.full.del{padding:12px;font-size:16px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #f3d9e2}
 .row:last-child{border-bottom:none}.row .t{flex:1;min-width:0;overflow-wrap:anywhere}.row small{opacity:.7;display:block}
 .acts{display:flex;gap:6px}.done .t{text-decoration:line-through;opacity:.55}
